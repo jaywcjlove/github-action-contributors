@@ -4,6 +4,7 @@ import { setFailed, setOutput, getInput, info, startGroup, endGroup, warning } f
 import { getOctokit, context } from '@actions/github';
 import { Endpoints } from "@octokit/types";
 import image2uri from 'image2uri';
+import { partitionUsers } from './partition-users';
 
 export const htmlEncoding = string => {
   return String(string).replace(/>/g, '&gt;').replace(/</g, '&lt;');
@@ -131,16 +132,10 @@ class Generator {
     endGroup();
 
     if (list && list.length > 0) {
-      let userData: UserData[] = []
-      list.filter(el => el.type === 'Bot' || el.login.includes('actions-user')).forEach((item) => this.dataBot.push(item));
-      if (this.options.filterAuthor) {
-        userData = list.filter((item) => !(new RegExp(this.options.filterAuthor)).test(item.login));
-      }
-      if (this.options.excludeBots) {
-        userData = list.filter(el => el.type !== 'Bot' && !el.login.includes('actions-user'))
-      }
+      const { users, bots } = partitionUsers(list, this.options);
+      bots.forEach((item) => this.dataBot.push(item));
       if (Array.isArray(this.data)) {
-        this.data = userData;
+        this.data = users;
       }
     }
 
@@ -162,16 +157,10 @@ class Generator {
     endGroup();
 
     if (collaboratorsList && collaboratorsList.length > 0) {
-      let userData: CollaboratorsUserData[] = []
-      collaboratorsList.filter(el => el.type === 'Bot' || el.login.includes('actions-user')).forEach((item) => this.dataBotCollaborators.push(item));
-      if (this.options.filterAuthor) {
-        userData = collaboratorsList.filter((item) => !(new RegExp(this.options.filterAuthor)).test(item.login));
-      }
-      if (this.options.excludeBots) {
-        userData = collaboratorsList.filter(el => el.type !== 'Bot' && !el.login.includes('actions-user'))
-      }
+      const { users, bots } = partitionUsers(collaboratorsList, this.options);
+      bots.forEach((item) => this.dataBotCollaborators.push(item));
       if (Array.isArray(this.data)) {
-        this.dataCollaborators = userData;
+        this.dataCollaborators = users;
       }
     }
 
